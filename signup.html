@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EthioRide — Sign up</title>
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+body{background:#020617;color:#f1f5f9;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+input,select,button{font-size:16px}
+.fld{width:100%;margin-top:.25rem;background:#1e293b;border:1px solid #334155;border-radius:.5rem;padding:.5rem .75rem;min-height:48px;color:#f1f5f9}
+.btn{width:100%;min-height:48px;border-radius:.5rem;font-weight:600;background:#10b981;color:#020617}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn2{min-height:44px;border-radius:.5rem;padding:0 .9rem;background:#1e293b;border:1px solid #334155}
+:focus-visible{outline:2px solid #34d399;outline-offset:2px}
+</style></head>
+<body class="min-h-screen">
+<div class="max-w-md mx-auto p-4">
+ <header class="flex items-center justify-between gap-3 mb-5">
+  <div class="flex items-center gap-3">
+   <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 grid place-items-center text-2xl" aria-hidden="true">🚕</div>
+   <h1 class="text-xl font-bold">EthioRide</h1>
+  </div>
+  <div class="text-right text-xs text-slate-400"><div id="who"></div><button id="out" class="underline" hidden>Sign out</button></div>
+ </header>
+
+ <p id="cfg" class="hidden bg-amber-500/10 border border-amber-700/50 text-amber-300 text-sm rounded-lg p-3 mb-4">Set SUPABASE_URL and SUPABASE_ANON_KEY at the top of the script first.</p>
+
+ <main class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5">
+
+  <!-- Sign in / sign up -->
+  <section id="s-auth" data-s>
+   <div class="grid grid-cols-2 gap-2 mb-4" role="tablist">
+    <button id="tIn" class="btn2" role="tab">Sign in</button>
+    <button id="tUp" class="btn2" role="tab">Sign up</button>
+   </div>
+   <form id="authForm" class="space-y-3" novalidate>
+    <label class="block text-xs text-slate-400">Phone number (with country code)
+     <input id="phone" type="tel" class="fld" placeholder="+251 9XX XXX XXX" autocomplete="tel" required></label>
+    <label class="block text-xs text-slate-400">Password (at least 8 characters)
+     <input id="pw" type="password" class="fld" minlength="8" autocomplete="current-password" required></label>
+    <button id="authBtn" class="btn">Sign in</button>
+    <p id="authMsg" class="text-sm" role="status"></p>
+   </form>
+  </section>
+
+  <!-- Phone code -->
+  <section id="s-otp" data-s hidden>
+   <h2 class="font-semibold text-emerald-300 mb-1">Confirm your phone</h2>
+   <p class="text-sm text-slate-400 mb-3">Enter the code we sent to <span id="otpPhone"></span>.</p>
+   <form id="otpForm" class="space-y-3">
+    <input id="otp" class="fld" inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="Code" required>
+    <button class="btn">Confirm</button>
+    <button type="button" id="resend" class="btn2 w-full">Send the code again</button>
+    <p id="otpMsg" class="text-sm" role="status"></p>
+   </form>
+  </section>
+
+  <!-- Documents -->
+  <section id="s-docs" data-s hidden>
+   <h2 class="font-semibold text-emerald-300 mb-1">Verify your identity</h2>
+   <p class="text-sm text-slate-400 mb-3">The photo is required and only you and the administrator can see it.</p>
+   <form id="docForm" class="space-y-3" novalidate>
+    <label class="block text-xs text-slate-400">I am a
+     <select id="role" class="fld"><option value="passenger">Passenger</option><option value="driver">Driver</option></select></label>
+    <label class="block text-xs text-slate-400">Full name as on the document
+     <input id="name" class="fld" autocomplete="name" required></label>
+    <label class="block text-xs text-slate-400"><span id="photoL">National ID photo</span> (required)
+     <input id="file" type="file" accept="image/*" class="block w-full mt-1 text-sm" required></label>
+    <img id="prev" class="hidden max-h-44 rounded-lg border border-slate-700" alt="Document preview">
+    <label class="block text-xs text-slate-400"><span id="numL">ID number</span>
+     <input id="num" class="fld" required></label>
+    <label class="block text-xs text-slate-400">Expiry date
+     <input id="exp" type="date" class="fld"></label>
+    <button id="docBtn" class="btn">Submit for approval</button>
+    <p id="docMsg" class="text-sm" role="status"></p>
+   </form>
+  </section>
+
+  <!-- Waiting / rejected / approved -->
+  <section id="s-status" data-s hidden>
+   <h2 id="stTitle" class="font-semibold text-emerald-300 mb-1"></h2>
+   <p id="stText" class="text-sm text-slate-300 mb-3"></p>
+   <button id="redo" class="btn2 w-full" hidden>Fix and resubmit</button>
+  </section>
+
+  <!-- Approved users land here: mount the EthioRide trip board in this section -->
+  <section id="s-app" data-s hidden>
+   <h2 class="font-semibold text-emerald-300 mb-1">You are approved</h2>
+   <p id="appRole" class="text-sm text-slate-300"></p>
+  </section>
+
+  <!-- Administrator -->
+  <section id="s-admin" data-s hidden>
+   <h2 class="font-semibold text-amber-300 mb-3">Pending verification</h2>
+   <div id="queue" class="space-y-3"></div>
+  </section>
+ </main>
+</div>
+
+<script>
+const SUPABASE_URL='https://sfiwgadofrirtijclfcd.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmaXdnYWRvZnJpcnRpamNsZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzc3NjksImV4cCI6MjExMjkxMzc2OX0.bgFB4MRUEAXd2ieg8iA_HAkhZvSweadi8tQnTEYwmQM'; // public by design; the database rules in setup.sql protect the data
+
+const $=id=>document.getElementById(id);
+const configured=!SUPABASE_URL.includes('YOUR-PROJECT');
+if(!configured)$('cfg').classList.remove('hidden');
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+let mode='in',user=null,prof=null,photo=null,phoneForOtp='';
+
+const show=n=>{document.querySelectorAll('[data-s]').forEach(e=>{e.hidden=e.id!=='s-'+n;});$('out').hidden=!user;};
+const msg=(id,t,bad)=>{const e=$(id);e.textContent=t||'';e.className='text-sm '+(bad?'text-rose-300':'text-emerald-300');};
+
+function setMode(m){
+ mode=m;
+ $('tIn').style.borderColor=m==='in'?'#10b981':'#334155';
+ $('tUp').style.borderColor=m==='up'?'#10b981':'#334155';
+ $('authBtn').textContent=m==='in'?'Sign in':'Create account';
+ $('pw').autocomplete=m==='in'?'current-password':'new-password';
+ msg('authMsg','');
+}
+$('tIn').onclick=()=>setMode('in');$('tUp').onclick=()=>setMode('up');
+
+$('authForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(!sb)return;
+ const phone=$('phone').value.replace(/[\s-]/g,''),pw=$('pw').value;
+ if(!/^\+\d{10,15}$/.test(phone))return msg('authMsg','Enter your phone with the country code, like +2519…',1);
+ if(pw.length<8)return msg('authMsg','The password needs at least 8 characters.',1);
+ $('authBtn').disabled=true;msg('authMsg','');
+ try{
+  if(mode==='up'){
+   const {error}=await sb.auth.signUp({phone,password:pw});if(error)throw error;
+   phoneForOtp=phone;$('otpPhone').textContent=phone;show('otp');
+  }else{
+   const {error}=await sb.auth.signInWithPassword({phone,password:pw});if(error)throw error;
+   await route();
+  }
+ }catch(err){msg('authMsg',err.message,1);}
+ $('authBtn').disabled=false;
+};
+
+$('otpForm').onsubmit=async e=>{
+ e.preventDefault();
+ const {error}=await sb.auth.verifyOtp({phone:phoneForOtp,token:$('otp').value.trim(),type:'sms'});
+ if(error)return msg('otpMsg',error.message,1);
+ await route();
+};
+$('resend').onclick=async()=>{
+ const {error}=await sb.auth.resend({type:'sms',phone:phoneForOtp});
+ msg('otpMsg',error?error.message:'We sent a new code.',!!error);
+};
+
+// Decide which screen this person sees
+async function route(){
+ const {data}=await sb.auth.getUser();
+ user=data&&data.user;
+ if(!user)return show('auth');
+ $('who').textContent=user.phone?'+'+user.phone.replace(/^\+/,''):'';
+ const {data:p,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(error){user=null;show('auth');return msg('authMsg',error.message,1);}
+ prof=p;
+ if(!p)return openDocs();
+ if(p.role==='admin')return loadAdmin();
+ if(p.status==='approved'){$('appRole').textContent='Signed in as a '+p.role+'.';return show('app');}
+ if(p.status==='rejected'){
+  $('stTitle').textContent='Your documents were not accepted';
+  $('stText').textContent=(p.reject_reason?'Reason: '+p.reject_reason+'. ':'')+'Please check the photo and details, then submit again.';
+  $('redo').hidden=false;return show('status');
+ }
+ $('stTitle').textContent='Waiting for approval';
+ $('stText').textContent='The administrator is checking your documents. You can close this page and come back later.';
+ $('redo').hidden=true;show('status');
+}
+
+// Document step
+function docLabels(){
+ const d=$('role').value==='driver';
+ $('photoL').textContent=d?'Driving license photo':'National ID photo';
+ $('numL').textContent=d?'License number':'ID number';
+}
+$('role').onchange=docLabels;
+function openDocs(){
+ if(prof){$('role').value=prof.role==='driver'?'driver':'passenger';$('name').value=prof.full_name||'';$('num').value=prof.doc_number||'';$('exp').value=prof.doc_expiry||'';}
+ photo=null;$('file').value='';$('prev').classList.add('hidden');msg('docMsg','');docLabels();show('docs');
+}
+$('redo').onclick=openDocs;
+
+async function shrink(file){
+ const img=await createImageBitmap(file),sc=Math.min(1,1200/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(r,'image/jpeg',0.8));
+}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];photo=null;$('prev').classList.add('hidden');
+ if(!f)return;
+ try{photo=await shrink(f);$('prev').src=URL.createObjectURL(photo);$('prev').classList.remove('hidden');msg('docMsg','');}
+ catch(x){msg('docMsg','That file is not a readable image.',1);}
+};
+
+$('docForm').onsubmit=async e=>{
+ e.preventDefault();
+ const role=$('role').value==='driver'?'driver':'passenger',name=$('name').value.trim(),num=$('num').value.trim(),exp=$('exp').value;
+ if(!photo)return msg('docMsg','The document photo is required.',1);
+ if(name.length<3||!num)return msg('docMsg','Enter your full name and document number.',1);
+ $('docBtn').disabled=true;msg('docMsg','Uploading…');
+ try{
+  const path=user.id+'/document.jpg';
+  const up=await sb.storage.from('documents').upload(path,photo,{upsert:true,contentType:'image/jpeg'});
+  if(up.error)throw up.error;
+  const r=await sb.from('profiles').upsert({id:user.id,role,full_name:name,phone:user.phone?'+'+user.phone.replace(/^\+/,''):null,doc_number:num,doc_expiry:exp||null,doc_path:path,status:'pending',reject_reason:null});
+  if(r.error)throw r.error;
+  await route();
+ }catch(err){msg('docMsg',err.message,1);}
+ $('docBtn').disabled=false;
+};
+
+// Administrator queue (the database rules, not this page, decide who may see or change anything)
+async function loadAdmin(){
+ show('admin');const box=$('queue');box.textContent='Loading…';
+ const {data,error}=await sb.from('profiles').select('*').eq('status','pending').neq('role','admin').order('created_at');
+ if(error){box.textContent=error.message;return;}
+ box.textContent=data.length?'':'No pending submissions.';
+ for(const p of data){
+  const row=document.createElement('div');row.className='bg-slate-800/60 rounded-lg p-3 text-sm space-y-2';
+  const img=document.createElement('img');img.alt='Submitted document';img.className='w-full rounded-md border border-slate-700';
+  sb.storage.from('documents').createSignedUrl(p.doc_path,300).then(r=>{if(r.data)img.src=r.data.signedUrl;});
+  const info=document.createElement('div');info.className='text-xs text-slate-300 space-y-1';
+  [['Role',p.role],['Name',p.full_name],['Phone',p.phone],['Document no.',p.doc_number],['Expiry',p.doc_expiry]].forEach(([l,v])=>{
+   const d=document.createElement('div');d.textContent=l+': '+(v||'—');info.appendChild(d);});
+  const btns=document.createElement('div');btns.className='flex gap-2';
+  [['approved','Approve','btn'],['rejected','Reject','btn2']].forEach(([s,l,c])=>{
+   const b=document.createElement('button');b.textContent=l;b.className=c;
+   b.onclick=async()=>{
+    b.disabled=true;
+    const r=await sb.from('profiles').update({status:s}).eq('id',p.id);
+    if(r.error){b.disabled=false;return alert(r.error.message);}
+    row.remove();if(!box.children.length)box.textContent='No pending submissions.';
+   };
+   btns.appendChild(b);});
+  row.append(img,info,btns);box.appendChild(row);
+ }
+}
+
+$('out').onclick=async()=>{await sb.auth.signOut();user=prof=null;show('auth');};
+
+// start
+setMode('in');
+if(sb)sb.auth.getSession().then(({data})=>data.session?route():show('auth'));else show('auth');
+</script></body></html>
