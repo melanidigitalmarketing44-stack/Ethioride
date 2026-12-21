@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EthioRide — Admin</title>
+<meta name="claude:search" content="An admin approval dashboard for a ride-hailing app in Addis Ababa. An administrator signs in, reviews pending passenger and driver sign-ups with their ID or license photos, and approves or rejects them. Has tabs, search, expiry warnings and a photo viewer. Dark theme, similar to a back-office moderation queue.">
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:#020617;color:#f1f5f9;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+input,select,button{font-size:16px}
+.fld{width:100%;margin-top:.25rem;background:#1e293b;border:1px solid #334155;border-radius:.5rem;padding:.5rem .75rem;min-height:48px;color:#f1f5f9}
+.btn{min-height:44px;border-radius:.5rem;font-weight:600;background:#10b981;color:#020617;padding:0 1rem}
+.btn2{min-height:44px;border-radius:.5rem;padding:0 .9rem;background:#1e293b;border:1px solid #334155}
+.btn3{min-height:44px;border-radius:.5rem;padding:0 .9rem;background:#7f1d1d;color:#fecaca;border:1px solid #991b1b}
+.btn:disabled,.btn2:disabled,.btn3:disabled{opacity:.5;cursor:not-allowed}
+.tab[aria-selected=true]{background:#065f46;color:#6ee7b7;border-color:#047857}
+.chip{font-size:.7rem;border-radius:9999px;padding:.1rem .5rem;border:1px solid #334155}
+:focus-visible{outline:2px solid #34d399;outline-offset:2px}
+</style></head>
+<body class="min-h-screen">
+<div class="max-w-3xl mx-auto p-4">
+ <header class="flex items-center justify-between gap-3 mb-5">
+  <div class="flex items-center gap-3">
+   <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 grid place-items-center text-2xl" aria-hidden="true">🚕</div>
+   <div><h1 class="text-xl font-bold leading-tight">EthioRide Admin</h1><p class="text-xs text-slate-400">Approve passengers and drivers</p></div>
+  </div>
+  <div class="text-right text-xs text-slate-400"><div id="who"></div><button id="out" class="underline" hidden>Sign out</button></div>
+ </header>
+
+ <p id="cfg" class="hidden bg-amber-500/10 border border-amber-700/50 text-amber-300 text-sm rounded-lg p-3 mb-4">Set SUPABASE_URL and SUPABASE_ANON_KEY at the top of the script first (same values as the sign-up page).</p>
+
+ <!-- Sign in -->
+ <section id="s-auth" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-md mx-auto" hidden>
+  <h2 class="font-semibold mb-3">Administrator sign in</h2>
+  <form id="authForm" class="space-y-3" novalidate>
+   <label class="block text-xs text-slate-400">Phone number (with country code)
+    <input id="phone" type="tel" class="fld" placeholder="+251 9XX XXX XXX" autocomplete="tel"></label>
+   <label class="block text-xs text-slate-400">Password
+    <input id="pw" type="password" class="fld" autocomplete="current-password"></label>
+   <button id="authBtn" class="btn w-full" type="submit">Sign in</button>
+   <p id="authMsg" class="text-sm" role="status"></p>
+  </form>
+ </section>
+
+ <!-- Not an admin -->
+ <section id="s-denied" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-md mx-auto" hidden>
+  <h2 class="font-semibold mb-1">No administrator access</h2>
+  <p class="text-sm text-slate-400">This account is not an administrator. Ask an existing admin, or run the last line of setup.sql for your own number.</p>
+ </section>
+
+ <!-- Dashboard -->
+ <section id="s-dash" hidden>
+  <div id="resets" class="hidden mb-4"></div>
+  <div class="grid grid-cols-3 gap-2 mb-4" id="stats"></div>
+  <div class="flex flex-col sm:flex-row gap-2 mb-3">
+   <div class="grid grid-cols-3 gap-2 flex-1" role="tablist" aria-label="Status">
+    <button class="tab btn2" role="tab" data-st="pending" aria-selected="true">Pending</button>
+    <button class="tab btn2" role="tab" data-st="approved" aria-selected="false">Approved</button>
+    <button class="tab btn2" role="tab" data-st="rejected" aria-selected="false">Rejected</button>
+   </div>
+   <select id="roleF" class="fld !mt-0 sm:w-40" aria-label="Filter by role">
+    <option value="">All roles</option><option value="driver">Drivers</option><option value="passenger">Passengers</option>
+   </select>
+  </div>
+  <input id="q" class="fld !mt-0 mb-3" type="search" placeholder="Search name, phone or document number" aria-label="Search">
+  <div class="flex items-center justify-between mb-2 text-xs text-slate-400">
+   <span id="count" role="status"></span><button id="refresh" class="underline">Refresh</button>
+  </div>
+  <div id="list" class="grid gap-3 sm:grid-cols-2"></div>
+ </section>
+</div>
+
+<!-- Photo viewer -->
+<div id="viewer" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Document photo">
+ <button id="vClose" class="btn2 absolute right-4 top-4" style="top:calc(1rem + env(safe-area-inset-top,0px))">Close</button>
+ <img id="vImg" alt="Submitted document, enlarged" class="max-w-full max-h-full rounded-lg">
+</div>
+
+<script>
+const SUPABASE_URL='https://sfiwgadofrirtijclfcd.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmaXdnYWRvZnJpcnRpamNsZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzc3NjksImV4cCI6MjExMjkxMzc2OX0.bgFB4MRUEAXd2ieg8iA_HAkhZvSweadi8tQnTEYwmQM'; // public by design; the database rules in setup.sql decide who can read or change anything
+
+const alias=p=>p.replace(/\D/g,'')+'@phone.example.com'; // phone number as username: no SMS code is sent
+const $=id=>document.getElementById(id);
+const configured=!SUPABASE_URL.includes('YOUR-PROJECT');
+if(!configured)$('cfg').classList.remove('hidden');
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+let all=[],checks={},status='pending',busy=new Set();
+
+const show=n=>{['auth','denied','dash'].forEach(s=>{$('s-'+s).hidden=s!==n;});};
+const msg=(t,bad)=>{const e=$('authMsg');e.textContent=t||'';e.className='text-sm '+(bad?'text-rose-300':'text-emerald-300');};
+const today=()=>new Date().toISOString().slice(0,10);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+
+$('authForm').onsubmit=async e=>{
+ e.preventDefault();if(!sb)return;
+ const phone=$('phone').value.replace(/[\s-]/g,''),pw=$('pw').value;
+ if(!/^\+\d{10,15}$/.test(phone))return msg('Enter your phone with the country code, like +2519…',1);
+ if(!pw)return msg('Enter your password.',1);
+ $('authBtn').disabled=true;msg('');
+ try{const {error}=await sb.auth.signInWithPassword({email:alias(phone),password:pw});if(error)throw error;await route();}
+ catch(err){msg(err.message,1);}
+ $('authBtn').disabled=false;
+};
+
+async function route(){
+ const {data}=await sb.auth.getUser();const user=data&&data.user;
+ if(!user){show('auth');return;}
+ $('who').textContent=user.email?'+'+user.email.split('@')[0]:'';$('out').hidden=false;
+ const {data:p,error}=await sb.from('profiles').select('role,status').eq('id',user.id).maybeSingle();
+ if(error){show('auth');msg(error.message,1);return;}
+ if(!p||p.role!=='admin'||p.status!=='approved'){show('denied');return;}
+ show('dash');await load();
+}
+
+async function load(){
+ $('count').textContent='Loading…';
+ const {data,error}=await sb.from('profiles').select('*').neq('role','admin').order('created_at',{ascending:false});
+ if(error){$('count').textContent=error.message;return;}
+ all=data;
+ const ck=data.length?await sb.from('document_checks').select('*').in('user_id',data.map(p=>p.id)):{data:[]};
+ checks={};(ck.data||[]).forEach(x=>{checks[x.user_id]=x;});
+ render();await loadResets();
+}
+
+async function loadResets(){
+ const {data}=await sb.from('password_reset_requests').select('*').eq('status','open').order('created_at');
+ const box=$('resets');box.textContent='';
+ if(!data||!data.length){box.classList.add('hidden');return;}
+ box.classList.remove('hidden');
+ box.appendChild(el('h2','text-sm font-semibold text-amber-300 mb-2','Password reset requests ('+data.length+')'));
+ data.forEach(r=>{
+  const c=el('div','bg-slate-900 border border-amber-800/50 rounded-xl p-3 mb-2 text-sm space-y-2');
+  c.appendChild(el('div','font-semibold',r.phone+' · asked '+(r.created_at||'').slice(0,10)));
+  c.appendChild(el('p','text-xs text-slate-400','Make sure it is really them first, for example by calling this number and asking for the ID or license number they registered with.'));
+  const row=el('div','flex gap-2'),note=el('p','text-xs text-rose-300');
+  const go=el('button','btn flex-1','Reset password'),no=el('button','btn2 flex-1','Dismiss');
+  go.onclick=async()=>{
+   go.disabled=no.disabled=true;note.textContent='';
+   const {data:d,error}=await sb.functions.invoke('password-reset',{body:{action:'reset',request_id:r.id}});
+   if(error){let m=error.message;try{m=(await error.context.json()).error||m;}catch(_){}go.disabled=no.disabled=false;note.textContent=m;return;}
+   c.textContent='';
+   c.append(el('div','font-semibold','Temporary password for '+d.phone),el('div','font-mono text-xl tracking-wider text-emerald-300 select-all break-all',d.password),
+    el('p','text-xs text-slate-400','Shown once. Tell it to them over the phone. They sign in, then tap Change password on the sign-up page.'));
+   const done=el('button','btn2 w-full','Done');done.onclick=loadResets;c.appendChild(done);
+  };
+  no.onclick=async()=>{
+   go.disabled=no.disabled=true;
+   const x=await sb.from('password_reset_requests').update({status:'dismissed',handled_at:new Date().toISOString()}).eq('id',r.id);
+   if(x.error){go.disabled=no.disabled=false;note.textContent=x.error.message;return;}
+   loadResets();
+  };
+  row.append(go,no);c.append(row,note);box.appendChild(c);
+ });
+}
+
+function render(){
+ const n=s=>all.filter(p=>p.status===s).length;
+ const st=$('stats');st.textContent='';
+ [['pending','Pending','text-amber-300'],['approved','Approved','text-emerald-300'],['rejected','Rejected','text-rose-300']].forEach(([s,l,c])=>{
+  const d=el('div','bg-slate-900 border border-slate-800 rounded-xl p-3 text-center');
+  d.append(el('div','text-2xl font-bold '+c,String(n(s))),el('div','text-xs text-slate-400',l));st.appendChild(d);});
+ const role=$('roleF').value,q=$('q').value.trim().toLowerCase();
+ const rows=all.filter(p=>p.status===status&&(!role||p.role===role)&&(!q||[p.full_name,p.phone,p.doc_number,p.plate,p.car_model].some(v=>(v||'').toLowerCase().includes(q))));
+ $('count').textContent=rows.length+' '+(rows.length===1?'submission':'submissions');
+ const box=$('list');box.textContent='';
+ if(!rows.length){box.appendChild(el('p','text-sm text-slate-400 sm:col-span-2 py-6 text-center',status==='pending'?'Nothing waiting. All caught up.':'Nothing here.'));return;}
+ rows.forEach(p=>box.appendChild(card(p)));
+}
+
+function card(p){
+ const c=el('div','bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2 text-sm');
+ const top=el('div','flex items-center justify-between gap-2');
+ top.append(el('div','font-semibold break-words',p.full_name||'(no name)'));
+ const chips=el('div','flex gap-1 shrink-0');
+ chips.appendChild(el('span','chip '+(p.role==='driver'?'text-sky-300':'text-slate-300'),p.role));
+ const expired=p.doc_expiry&&p.doc_expiry<today();
+ if(expired)chips.appendChild(el('span','chip text-rose-300 border-rose-800','expired'));
+ top.appendChild(chips);c.appendChild(top);
+ const img=el('img','w-full h-40 object-cover rounded-md border border-slate-700 bg-slate-800 cursor-zoom-in');
+ img.alt='Submitted '+(p.role==='driver'?'driving license':'national ID');
+ if(p.doc_path)sb.storage.from('documents').createSignedUrl(p.doc_path,300).then(r=>{if(r.data)img.src=r.data.signedUrl;});
+ img.onclick=()=>{if(img.src){$('vImg').src=img.src;$('viewer').classList.replace('hidden','flex');$('vClose').focus();}};
+ c.appendChild(img);
+ const info=el('div','text-xs text-slate-300 space-y-0.5');
+ [['Phone',p.phone],[p.role==='driver'?'License no.':'ID no.',p.doc_number],...(p.role==='driver'?[['Car',p.car_model],['Car plate',p.plate]]:[]),['Expiry',p.doc_expiry],['Submitted',(p.created_at||'').slice(0,10)]].forEach(([l,v])=>info.appendChild(el('div',null,l+': '+(v||'—'))));
+ if(p.status==='rejected'&&p.reject_reason)info.appendChild(el('div','text-rose-300','Reason: '+p.reject_reason));
+ c.appendChild(info);
+ const ck=checks[p.id];
+ if(ck){
+  const names={ethiopian_national_id:'an Ethiopian national ID',ethiopian_driving_license:'an Ethiopian driving license',other_ethiopian_document:'another Ethiopian document',foreign_or_other_document:'a foreign or other document',not_a_document:'not a document'};
+  let txt,good=false;
+  if(ck.status==='unavailable')txt='Automatic photo check: not run. Review the photo yourself.';
+  else{
+   good=ck.document_type===ck.expected&&ck.readable&&ck.number_match!==false&&!(ck.issues||[]).length;
+   txt='Automatic photo check: looks like '+(names[ck.document_type]||'an unknown document')+' ('+Math.round(Number(ck.confidence)*100)+'% sure)'+(ck.readable?'':', hard to read')+'.';
+   if(ck.number_match===false)txt+=' Number on photo ('+(ck.number_on_document||'?')+') differs from the typed number.';
+   if((ck.issues||[]).length)txt+=' Notes: '+ck.issues.join(', ')+'.';
+   txt+=' This is a helper, not proof the document is genuine.';
+  }
+  c.appendChild(el('div','text-xs rounded-md p-2 border '+(good?'border-emerald-800 text-emerald-300':'border-amber-700 text-amber-300'),txt));
+ }
+ const note=el('p','text-xs text-rose-300');
+ const lock=on=>c.querySelectorAll('button,select,input').forEach(x=>{x.disabled=on;});
+ const save=async patch=>{
+  if(busy.has(p.id))return;busy.add(p.id);lock(true);note.textContent='';
+  const r=await sb.from('profiles').update(patch).eq('id',p.id);
+  busy.delete(p.id);
+  if(r.error){lock(false);note.textContent='Failed: '+r.error.message;return;}
+  Object.assign(p,patch);render();
+ };
+ const btns=el('div','flex gap-2 pt-1');
+ const box=el('div','hidden space-y-2 pt-1');
+ const sel=el('select','fld !mt-0');sel.setAttribute('aria-label','Rejection reason');
+ ['Photo is blurry or cut off','Document has expired','Details do not match the photo','Wrong type of document','Other (write it below)'].forEach(t=>sel.appendChild(el('option',null,t)));
+ const txt=el('input','fld !mt-0');txt.maxLength=120;txt.placeholder='Extra note for the person (optional)';txt.setAttribute('aria-label','Extra note');
+ const go=el('button','btn3 w-full','Confirm rejection');
+ go.onclick=()=>{
+  const other=sel.selectedIndex===sel.options.length-1,extra=txt.value.trim();
+  if(other&&!extra){note.textContent='Write a short reason.';return;}
+  save({status:'rejected',reject_reason:other?extra:(extra?sel.value+'. '+extra:sel.value)});
+ };
+ box.append(sel,txt,go);
+ if(p.status!=='approved'){const b1=el('button','btn flex-1','Approve');b1.onclick=()=>save({status:'approved',reject_reason:null});btns.appendChild(b1);}
+ if(p.status!=='rejected'){const b2=el('button',(p.status==='approved'?'btn3':'btn2')+' flex-1','Reject…');
+  b2.onclick=()=>{box.classList.toggle('hidden');if(!box.classList.contains('hidden'))sel.focus();};btns.appendChild(b2);}
+ c.append(btns,box,note);
+ return c;
+}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+ status=t.dataset.st;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));render();});
+$('roleF').onchange=render;$('q').oninput=render;$('refresh').onclick=load;
+const closeV=()=>{$('viewer').classList.replace('flex','hidden');$('vImg').removeAttribute('src');};
+$('vClose').onclick=closeV;$('viewer').onclick=e=>{if(e.target===$('viewer'))closeV();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeV();});
+$('out').onclick=async()=>{await sb.auth.signOut();$('out').hidden=true;$('who').textContent='';all=[];show('auth');};
+
+if(sb)sb.auth.getSession().then(({data})=>data.session?route():show('auth'));else show('auth');
+</script></body></html>
