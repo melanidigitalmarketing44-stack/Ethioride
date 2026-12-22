@@ -2,431 +2,294 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EthioRide — Trip Board</title>
-<meta name="claude:search" content="A ride-hailing demo for Addis Ababa. Sign in with an approved account as a passenger or driver, request rides between named stops, see fare estimates with surge pricing, track trip progress on a small map, rate trips, save favorite routes and split fares. Drivers are matched by proximity. Looks like a dark dashboard, similar to a simple Uber or Bolt prototype.">
+<meta name="claude:search" content="EthioRide Trip Board for a ride-hailing app in Addis Ababa. Approved passengers search for places and request rides; approved drivers see open and route-matched requests, accept trips within their car's free seats, complete them and confirm cash payment. Dark theme, live data from Supabase.">
 <script src="https://cdn.tailwindcss.com/3.4.5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{background:#020617;color:#f1f5f9;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-input,select,button{font-size:16px}
+.fld{width:100%;background:#1e293b;border:1px solid #334155;border-radius:.5rem;padding:.5rem .75rem;min-height:44px;color:#f1f5f9}
+.btn{min-height:44px;border-radius:.5rem;font-weight:600;background:#10b981;color:#020617;padding:0 1rem}
+.btn2{min-height:44px;border-radius:.5rem;padding:0 .9rem;background:#1e293b;border:1px solid #334155}
+.btn3{min-height:44px;border-radius:.5rem;padding:0 .9rem;background:#7f1d1d;color:#fecaca;border:1px solid #991b1b}
+.btn:disabled,.btn2:disabled,.btn3:disabled{opacity:.5;cursor:not-allowed}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:.875rem;padding:.875rem}
+.chip{font-size:.7rem;border-radius:9999px;padding:.1rem .5rem;border:1px solid #334155}
 :focus-visible{outline:2px solid #34d399;outline-offset:2px}
-.tab.active{background:#065f46;color:#6ee7b7;border-color:#047857}
-.stat{background:rgba(30,41,59,.6);border:1px solid #1e293b;border-radius:.75rem}
-.fade{animation:f .3s ease}@media (prefers-reduced-motion:reduce){.fade{animation:none}}
-.fld{width:100%;margin-top:.25rem;background:#1e293b;border:1px solid #334155;border-radius:.5rem;padding:.5rem .75rem;min-height:44px;color:#f1f5f9}@keyframes f{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style></head>
 <body class="min-h-screen">
-<div class="max-w-6xl mx-auto p-3 md:p-6">
-<header class="flex flex-wrap items-center justify-between gap-3 mb-5">
- <div class="flex items-center gap-3">
-  <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 grid place-items-center text-2xl" aria-hidden="true">🚕</div>
-  <div><h1 class="text-xl md:text-2xl font-bold leading-tight">EthioRide</h1><p class="text-slate-400 text-xs sm:text-sm">Request, match and complete rides</p></div>
- </div>
-</header>
+<div class="max-w-4xl mx-auto p-4 space-y-4">
 
-<div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 md:p-4 mb-5 flex flex-wrap items-center gap-3">
- <div class="flex items-center gap-2 flex-wrap min-w-0">
-  <span class="text-slate-400 text-sm">Signed in as:</span>
-  <span id="sUser" class="text-sm font-semibold text-emerald-300 break-all">guest</span>
-  <span id="sRole" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">—</span>
-  <span id="sWallet" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 hidden"></span>
- </div>
- <div class="flex-1"></div>
- <div class="flex gap-2 flex-wrap">
-  <button id="asP" class="bg-emerald-500 text-slate-950 font-semibold rounded-lg px-3 py-2 text-sm min-h-[44px]">Sign in</button>
-  <button id="logout" class="bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-700/50 rounded-lg px-3 py-2 text-sm min-h-[44px]">Log out</button>
- </div>
+ <header class="flex items-center justify-between gap-3 flex-wrap">
+  <div class="flex items-center gap-3">
+   <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 grid place-items-center text-2xl" aria-hidden="true">🚕</div>
+   <div><h1 class="text-xl font-bold leading-tight">EthioRide</h1><p class="text-xs text-slate-400">Trip Board · live</p></div>
+  </div>
+  <div class="flex items-center gap-2">
+   <span id="who" class="text-sm text-emerald-300 break-all"></span>
+   <span id="role" class="chip text-slate-400"></span>
+   <button id="signIn" class="btn text-sm">Sign in</button>
+   <button id="signOut" class="btn3 text-sm" hidden>Sign out</button>
+  </div>
+ </header>
+
+ <p id="cfg" class="hidden bg-amber-500/10 border border-amber-700/50 text-amber-300 text-sm rounded-lg p-3">Set SUPABASE_URL and SUPABASE_ANON_KEY at the top of this script first.</p>
+
+ <!-- sign in -->
+ <section id="auth" class="card max-w-md mx-auto space-y-3" hidden>
+  <h2 class="font-semibold text-emerald-300">Sign in</h2>
+  <label class="block text-xs text-slate-400">Phone (with country code)<input id="aPhone" type="tel" class="fld" autocomplete="tel" placeholder="+251 9XX XXX XXX"></label>
+  <label class="block text-xs text-slate-400">Password<input id="aPw" type="password" class="fld" autocomplete="current-password"></label>
+  <p id="aMsg" class="text-sm text-rose-300" role="status"></p>
+  <div class="flex gap-2 flex-wrap">
+   <button id="aGo" class="btn">Sign in</button>
+   <button id="aCancel" class="btn2">Cancel</button>
+   <a href="signup.html" class="text-sm text-emerald-300 underline self-center">New here, or forgot your password?</a>
+  </div>
+ </section>
+
+ <p id="notice" class="text-sm text-amber-300" role="status"></p>
+
+ <!-- passenger -->
+ <section id="pPanel" class="grid md:grid-cols-2 gap-4" hidden>
+  <div class="card space-y-3">
+   <h2 class="font-semibold text-emerald-300">Request a ride</h2>
+   <div class="flex gap-2">
+    <input id="q" class="fld" type="search" placeholder="Search a place in Ethiopia" aria-label="Search a place">
+    <button id="qGo" class="btn2">Search</button>
+   </div>
+   <div class="flex gap-2 text-sm" role="radiogroup" aria-label="Which point to set">
+    <label class="flex items-center gap-1"><input type="radio" name="which" value="from" checked> Set pickup</label>
+    <label class="flex items-center gap-1"><input type="radio" name="which" value="to"> Set drop-off</label>
+   </div>
+   <ul id="results" class="space-y-1"></ul>
+   <div class="text-sm space-y-1">
+    <div>Pickup: <span id="fromName" class="text-slate-300">not set</span></div>
+    <div>Drop-off: <span id="toName" class="text-slate-300">not set</span></div>
+   </div>
+   <div id="quote" class="text-sm text-slate-300"></div>
+   <p id="pMsg" class="text-sm text-rose-300" role="status"></p>
+   <button id="reqGo" class="btn w-full" disabled>Request ride</button>
+  </div>
+  <div class="space-y-2">
+   <h2 class="font-semibold text-emerald-300">Your rides</h2>
+   <div id="myRides" class="space-y-2"></div>
+  </div>
+ </section>
+
+ <!-- driver -->
+ <section id="dPanel" class="space-y-4" hidden>
+  <div class="card flex items-center justify-between gap-2 flex-wrap">
+   <h2 class="font-semibold text-emerald-300">Driver board</h2>
+   <span id="seatInfo" class="text-sm text-slate-300"></span>
+  </div>
+  <div id="owing" class="space-y-2"></div>
+  <div class="grid md:grid-cols-2 gap-4">
+   <div class="space-y-2"><h3 class="text-sm font-semibold text-slate-300">Your trips</h3><div id="myTrips" class="space-y-2"></div></div>
+   <div class="space-y-2"><h3 class="text-sm font-semibold text-slate-300">Open requests</h3><p class="text-xs text-slate-400" id="matchHint"></p><div id="open" class="space-y-2"></div></div>
+  </div>
+  <p id="dMsg" class="text-sm text-rose-300" role="status"></p>
+ </section>
+
+ <!-- admin -->
+ <section id="admin" class="card space-y-3 border-amber-700/50" hidden>
+  <h2 class="font-semibold text-amber-300">Fare settings (applies to everyone)</h2>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+   <label>Base<input id="fBase" type="number" min="0" class="fld"></label>
+   <label>Per km<input id="fKm" type="number" min="0" class="fld"></label>
+   <label>Per minute<input id="fMin" type="number" min="0" class="fld"></label>
+   <label>Surge<input id="fSurge" type="number" min="1" step="0.1" class="fld"></label>
+  </div>
+  <div class="flex gap-2 items-center"><button id="fSave" class="btn">Save fares</button><span id="fMsg" class="text-sm" role="status"></span></div>
+ </section>
 </div>
-
-<section id="auth" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 mb-5 space-y-3" aria-label="Sign in">
- <h2 class="font-semibold text-emerald-300">Sign in</h2>
- <div class="grid sm:grid-cols-2 gap-2">
-  <label class="text-xs text-slate-400">Phone (with country code)<input id="auPhone" type="tel" class="fld" autocomplete="tel" placeholder="+251 9XX XXX XXX"></label>
-  <label class="text-xs text-slate-400">Password<input id="auPw" type="password" class="fld" autocomplete="current-password"></label>
- </div>
- <p id="auMsg" class="text-sm text-rose-300" role="status"></p>
- <div class="flex gap-3 items-center flex-wrap">
-  <button id="auGo" class="bg-emerald-500 text-slate-950 font-semibold rounded-lg px-4 py-3 min-h-[48px] disabled:opacity-50">Sign in</button>
-  <button id="auCancel" class="bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 min-h-[48px]">Cancel</button>
-  <a href="signup.html" target="_blank" rel="noopener" class="text-sm text-emerald-300 underline">New here, or forgot your password? Open the sign-up page</a>
- </div>
-</section>
-<section id="admin" class="hidden bg-slate-900 border border-amber-700/50 rounded-2xl p-4 md:p-5 mb-5" aria-label="Administrator">
- <div class="flex items-center justify-between gap-2 flex-wrap mb-3"><h2 class="font-semibold text-amber-300">Administrator</h2><span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">verified owner</span></div>
- <h3 class="text-xs text-slate-400 mb-1">Fare settings (saved for every rider)</h3>
- <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="cfgBox"></div>
- <div id="aStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center mt-3"></div>
- <p class="text-xs text-slate-400 mt-4">Approve or reject sign-ups on the <a class="text-amber-300 underline" target="_blank" rel="noopener" href="admin.html">admin page</a>.</p>
- <button id="aCancel" class="mt-3 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-700/50 rounded-lg px-3 py-2 text-sm min-h-[44px]">Cancel all active trips</button>
-</section>
-<section class="grid lg:grid-cols-2 gap-5">
- <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
-  <div><h2 class="font-semibold text-emerald-300 mb-1">Request a ride</h2><p id="hint" class="text-slate-400 text-sm"></p></div>
-
-  <div id="pPanel" class="space-y-3 hidden">
-   <div><label class="block text-xs text-slate-400 mb-1" for="pickup">Pickup stop</label>
-    <select id="pickup" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-3 min-h-[48px]"></select></div>
-   <div class="flex justify-center"><button id="swap" type="button" class="text-emerald-400 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full w-10 h-10 grid place-items-center" aria-label="Swap pickup and dropoff">⇅</button></div>
-   <div><label class="block text-xs text-slate-400 mb-1" for="dropoff">Dropoff stop</label>
-    <select id="dropoff" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-3 min-h-[48px]"></select></div>
-   <div class="flex gap-2 flex-wrap">
-    <button id="req" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg px-4 py-3 min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed">Request ride</button>
-    <button id="topup" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-4 py-3 min-h-[48px]">+100 ETB</button>
-   </div>
-   <div class="flex items-center gap-2"><label class="text-xs text-slate-400" for="split">Split fare</label><select id="split" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 min-h-[40px]"><option value="1">Just me</option><option value="2">2 riders</option><option value="3">3 riders</option><option value="4">4 riders</option></select><button id="save" class="ml-auto bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg px-3 py-2 text-sm min-h-[40px]">★ Save route</button></div>
-   <div id="saved" class="flex flex-wrap gap-2"></div>
-   <p id="pHint" class="text-slate-500 text-xs"></p>
-  </div>
-
-  <div id="dPanel" class="space-y-3 hidden">
-   <div class="flex items-center justify-between bg-slate-800/60 rounded-lg p-3 gap-3">
-    <div><div class="text-sm font-semibold">Available for trips</div><div class="text-xs text-slate-400">Drivers accept matching requests.</div></div>
-    <button id="avail" role="switch" aria-checked="false" aria-label="Toggle availability" class="relative w-14 h-8 rounded-full shrink-0 bg-slate-700">
-     <span id="knob" class="absolute top-1 w-6 h-6 rounded-full bg-white transition-all" style="left:4px"></span></button>
-   </div>
-   <div id="dStats" class="grid grid-cols-3 gap-2 text-center"></div>
-  </div>
-
-  <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-800/40">
-   <svg id="map" viewBox="0 0 400 200" class="w-full block" role="img" aria-label="Map of stops and current trip"><rect width="400" height="200" fill="#0f172a"/><g id="mStops"></g><g id="mRoute"></g></svg>
-   <div id="mCap" class="text-[11px] text-slate-400 px-3 py-2 bg-slate-900/60">Select a trip to preview its route.</div>
-  </div>
-
-  <div class="border-t border-slate-800 pt-3">
-   <div class="flex items-center justify-between mb-2"><h3 class="font-semibold text-sm text-slate-300">Fare estimator</h3>
-    <span id="surgeB" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">normal</span></div>
-   <div class="grid grid-cols-3 gap-2 text-center">
-    <div class="bg-slate-800/60 rounded-lg p-2"><div id="eKm" class="text-lg font-bold">0</div><div class="text-[10px] text-slate-400">km</div></div>
-    <div class="bg-slate-800/60 rounded-lg p-2"><div id="eMin" class="text-lg font-bold">0</div><div class="text-[10px] text-slate-400">min</div></div>
-    <div class="bg-slate-800/60 rounded-lg p-2"><div id="ePrice" class="text-lg font-bold text-emerald-400">0</div><div class="text-[10px] text-slate-400">ETB</div></div>
-   </div>
-   <div id="eBreak" class="text-[11px] text-slate-500 mt-2"></div>
-
-  </div>
- </div>
-
- <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-5">
-  <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
-   <h2 class="font-semibold text-amber-300">Trips</h2>
-   <div class="flex gap-1">
-    <button data-f="active" class="tab active text-xs px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-300 min-h-[36px]">Active</button>
-    <button data-f="history" class="tab text-xs px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-300 min-h-[36px]">History</button>
-    <button data-f="all" class="tab text-xs px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-300 min-h-[36px]">All</button>
-   </div>
-  </div>
-  <div class="flex items-center gap-2 mb-2 flex-wrap">
-   <input id="search" type="search" placeholder="Search by stop or trip #" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 min-h-[40px] text-sm" aria-label="Search trips">
-   <span class="text-xs text-slate-500" id="fLabel"></span>
-  </div>
-  <div id="list" class="space-y-2 max-h-[560px] overflow-auto"></div>
- </div>
-</section>
-<footer class="text-center text-slate-500 text-xs mt-6">EthioRide • in-memory demo • no network calls</footer>
-</div>
-<div id="toasts" role="status" aria-live="polite" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-[92%] max-w-md"></div>
 
 <script>
-(function(){
+const SUPABASE_URL='https://sfiwgadofrirtijclfcd.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmaXdnYWRvZnJpcnRpamNsZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzc3NjksImV4cCI6MjExMjkxMzc2OX0.bgFB4MRUEAXd2ieg8iA_HAkhZvSweadi8tQnTEYwmQM'; // public by design; database rules protect the data
+const configured=!SUPABASE_URL.includes('YOUR-');
+const sb=configured?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+if(!configured)document.getElementById('cfg').classList.remove('hidden');
+
 const $=id=>document.getElementById(id);
-const S={users:[],trips:[],saved:[],uid:1,tid:1},INP={};
-const cfg={base:50,perKm:18,perMin:3,surge:1.5};
-let me=null,avail=false,filter='active',term='',sel=null,timer=null;
-const STOPS=[
- {name:'Meskel Square',lat:9.0107,lng:38.7613},{name:'Bole Airport',lat:8.9779,lng:38.7993},
- {name:'Piassa',lat:9.0348,lng:38.75},{name:'Megenagna',lat:9.02,lng:38.802},
- {name:'Sarbet',lat:9.0,lng:38.74},{name:'CMC',lat:9.023,lng:38.835},{name:'Kazanchis',lat:9.018,lng:38.768}];
-const ACTIVE=['requested','matched','in-progress'];
-const COL={requested:'bg-amber-500/20 text-amber-300',matched:'bg-sky-500/20 text-sky-300','in-progress':'bg-indigo-500/20 text-indigo-300',completed:'bg-emerald-500/20 text-emerald-300',cancelled:'bg-rose-500/20 text-rose-300'};
-const stop=n=>STOPS.find(s=>s.name===n)||STOPS[0];
-const user=id=>S.users.find(u=>u.id===id);
-const cur=()=>user(me);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const alias=p=>p.replace(/\D/g,'')+'@phone.example.com';
+const phoneOf=u=>u&&u.email?'+'+u.email.split('@')[0]:'';
+const STATUS_COLOR={requested:'text-amber-300',accepted:'text-sky-300',completed:'text-emerald-300',cancelled:'text-slate-400'};
+const say=(id,text,bad)=>{const e=$(id);e.textContent=text||'';e.className='text-sm '+(bad?'text-rose-300':'text-emerald-300');};
+async function fnErr(error){try{const j=await error.context.json();return j.error||error.message;}catch(_){return error.message;}}
 
-function dist(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r;
- const s=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;return R*2*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));}
-function quote(a,b){
- if(a.name===b.name)return null;
- const km=+dist(a,b).toFixed(2),min=Math.max(3,Math.round(km*2.2+2));
- const surge=km>10||new Date().getHours()>=18;
- const base=Math.round(cfg.base),d=Math.round(km*cfg.perKm),t=Math.round(min*cfg.perMin);
- return{km,min,surge,base,d,t,total:Math.round((base+d+t)*(surge?cfg.surge:1))};
-}
-const curQuote=()=>quote(stop($('pickup').value),stop($('dropoff').value));
-const reserved=u=>S.trips.filter(t=>t.passengerId===u.id&&ACTIVE.includes(t.status)).reduce((a,t)=>a+t.price,0);
+// ---------- session ----------
+let me=null,profile=null,role='',timer=null,from=null,to=null,fromName='',toName='',setting='from',quoteData=null;
 
-function toast(m,k){const e=document.createElement('div');
- e.className='rounded-lg px-4 py-3 text-sm shadow-lg w-full text-center '+(k==='error'?'bg-rose-600 text-white':k==='ok'?'bg-emerald-500 text-slate-950':'bg-slate-700');
- e.textContent=m;$('toasts').appendChild(e);setTimeout(()=>e.remove(),2600);}
-
-
-function requestRide(){
- const u=cur();
- if(!u||u.role!=='passenger'){toast('Sign in as a passenger first.','error');return;}
- const pk=stop($('pickup').value),dp=stop($('dropoff').value),q=quote(pk,dp);
- if(!q){toast('Pickup and dropoff must differ.','error');return;}
- const free=u.wallet-reserved(u);
- if(free<q.total){toast('Not enough balance ('+free+'/'+q.total+' ETB) — top up first.','error');return;}
- const t={id:S.tid++,passengerId:u.id,driverId:null,pickupName:pk.name,dropoffName:dp.name,
-  pickup:pk,dropoff:dp,status:'requested',distanceKm:q.km,etaMinutes:q.min,surge:q.surge,surgeX:cfg.surge,
-  price:q.total,split:+$('split').value||1,rated:{p:null,d:null},progress:0};
- S.trips.push(t);sel=t.id;
- toast('Ride requested — '+t.price+' ETB','ok');renderAll();
- setTimeout(()=>autoMatch(t.id),4000);
-}
-function autoMatch(id){
- const t=S.trips.find(x=>x.id===id);
- if(!t||t.status!=='requested')return;
- const u=cur(),busy=new Set(S.trips.filter(x=>x.status==='matched'||x.status==='in-progress').map(x=>x.driverId));
- const pool=S.users.filter(d=>d.sim&&!busy.has(d.id));
- if(u&&u.role==='driver'&&avail&&!busy.has(u.id)){u.loc=u.loc||'Kazanchis';pool.push(u);}
- if(!pool.length){setTimeout(()=>autoMatch(id),4000);return;}
- pool.sort((a,b)=>dist(stop(a.loc),t.pickup)-dist(stop(b.loc),t.pickup));
- const d=pool[0];
- t.pickupKm=+dist(stop(d.loc),t.pickup).toFixed(1);
- t.driverId=d.id;t.status='matched';
- toast((d.name||'Driver #'+d.id)+' matched trip #'+t.id+' ('+t.pickupKm+' km away)','ok');renderAll();
-}
-
-function finish(t){
- t.status='completed';t.progress=100;
- const p=user(t.passengerId);if(p)p.wallet=Math.max(0,p.wallet-t.price);
- const d=user(t.driverId);if(d){d.wallet+=t.price;d.earnings+=t.price;d.loc=t.dropoffName;}
- toast('Trip #'+t.id+' completed','ok');
-}
-function syncTimer(){
- const any=S.trips.some(t=>t.status==='in-progress');
- if(any&&!timer)timer=setInterval(tick,400);
- else if(!any&&timer){clearInterval(timer);timer=null;}
-}
-function tick(){
- let done=false;
- S.trips.filter(t=>t.status==='in-progress').forEach(t=>{
-  t.progress=Math.min(100,t.progress+2);
-  if(t.progress>=100){finish(t);done=true;}
-  else{const b=document.querySelector('[data-bar="'+t.id+'"]'),l=document.querySelector('[data-pct="'+t.id+'"]');
-   if(b)b.style.width=t.progress+'%';if(l)l.textContent=t.progress+'%';}
- });
- syncTimer();
- if(done)renderAll();else renderMap();
-}
-
-function act(id,a){
- const u=cur(),t=S.trips.find(x=>x.id===id);if(!u||!t)return;
- if(a==='accept'){
-  if(u.role!=='driver'||!avail||t.status!=='requested'){toast('Cannot accept this trip.','error');return;}
-  t.driverId=u.id;t.status='matched';toast('Trip #'+t.id+' accepted','ok');
- }else if(a==='start'){
-  if(t.driverId!==u.id||t.status!=='matched'){toast('Cannot start this trip.','error');return;}
-  t.status='in-progress';t.progress=0;toast('Trip #'+t.id+' started','ok');
- }else if(a==='complete'){
-  if((t.driverId!==u.id&&t.passengerId!==u.id)||t.status!=='in-progress')return;
-  finish(t);
- }else if(a==='cancel'){
-  if(!(t.passengerId===u.id||t.driverId===u.id)||!ACTIVE.includes(t.status))return;
-  t.status='cancelled';toast('Trip #'+t.id+' cancelled','ok');
- }
- syncTimer();renderAll();
-}
-function rate(id,score){
- const u=cur(),t=S.trips.find(x=>x.id===id);
- if(!u||!t||t.status!=='completed')return;
- const k=u.id===t.passengerId?'p':u.id===t.driverId?'d':null;
- if(!k)return;
- if(t.rated[k]!=null){toast('Already rated.','error');return;}
- const target=user(k==='p'?t.driverId:t.passengerId);
- if(target){target.rating=+((target.rating*target.ratingCount+score)/(target.ratingCount+1)).toFixed(2);target.ratingCount++;}
- t.rated[k]=score;toast('Thanks for rating '+score+'★','ok');renderAll();
-}
-function copy(text){
- const ok=()=>toast('Share link copied','ok');
- const fb=()=>{try{const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;opacity:0';
-  document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok();}catch(e){toast('Could not copy link','error');}};
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(fb);else fb();
-}
-
-function project(la,ln){return{x:(ln-38.72)/0.13*380+10,y:200-((la-8.96)/0.09*180+10)};}
-function activeTrip(){
- return (sel&&S.trips.find(t=>t.id===sel))||S.trips.slice().reverse().find(t=>t.status==='matched'||t.status==='in-progress');
-}
-function drawStops(){
- let h='';
- STOPS.forEach(s=>{const p=project(s.lat,s.lng);
-  h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#64748b"/><text x="'+(p.x+6)+'" y="'+(p.y+4)+'" font-size="9" fill="#94a3b8">'+s.name+'</text>';});
- $('mStops').innerHTML=h;}
-function renderMap(){
- const t=activeTrip();let r='',cap='Select a trip to preview its route.';
- if(t){
-  const a=project(t.pickup.lat,t.pickup.lng),b=project(t.dropoff.lat,t.dropoff.lng);
-  r='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3"/>'+
-   '<circle cx="'+a.x+'" cy="'+a.y+'" r="6" fill="#34d399"/><circle cx="'+b.x+'" cy="'+b.y+'" r="6" fill="#f59e0b"/>';
-  if(t.status==='in-progress'){const p=t.progress/100;
-   r+='<circle cx="'+(a.x+(b.x-a.x)*p)+'" cy="'+(a.y+(b.y-a.y)*p)+'" r="5" fill="#38bdf8"/>';}
-  cap='Trip #'+t.id+': '+t.pickupName+' → '+t.dropoffName+' ('+t.status+')';
- }
- $('mRoute').innerHTML=r;$('mCap').textContent=cap;
-}
-function renderEstimator(){
- const q=curQuote(),b=$('surgeB');
- if(!q){['eKm','eMin','ePrice'].forEach(i=>$(i).textContent='0');$('eBreak').textContent='';
-  b.textContent='normal';b.className='text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';return;}
- $('eKm').textContent=q.km;$('eMin').textContent=q.min;$('ePrice').textContent=q.total;
- b.textContent=q.surge?'surge ×'+cfg.surge:'normal';
- b.className='text-[10px] px-2 py-0.5 rounded-full '+(q.surge?'bg-amber-500/20 text-amber-300':'bg-slate-800 text-slate-400');
- $('eBreak').textContent='Base '+q.base+' · Distance '+q.d+' · Time '+q.t+(q.surge?' · Surge ×'+cfg.surge:'')+(+$('split').value>1?' · Each of '+$('split').value+' pays '+Math.ceil(q.total/$('split').value)+' ETB':'');
-}
-function renderSession(){
- const u=cur();
- $('sUser').textContent=u?u.email:'guest';$('sRole').textContent=u?u.role:'—';
- $('sRole').className='text-xs px-2 py-0.5 rounded-full '+(u?(u.role==='driver'?'bg-sky-500/20 text-sky-300':'bg-emerald-500/20 text-emerald-300'):'bg-slate-800 text-slate-400');
- const w=$('sWallet');
- if(u){w.textContent=u.role==='driver'?'earned '+u.earnings+' ETB':u.wallet+' ETB';w.classList.remove('hidden');}else w.classList.add('hidden');
-}
-function renderBoard(){
- const u=cur(),isP=!!u&&u.role==='passenger',isD=!!u&&u.role==='driver';
- $('pPanel').classList.toggle('hidden',!isP);$('dPanel').classList.toggle('hidden',!isD);
- $('hint').textContent=isP?'Choose your stops, then request a ride.':isD?'Go available and accept open requests.':'Sign in to request rides or accept them. New here? Use the sign-up link.';
- $('avail').setAttribute('aria-checked',avail);
- $('avail').className='relative w-14 h-8 rounded-full shrink-0 '+(avail?'bg-emerald-500':'bg-slate-700');
- $('knob').style.left=avail?'28px':'4px';
- if(isD){
-  const done=S.trips.filter(t=>t.driverId===u.id&&t.status==='completed').length;
-  $('dStats').innerHTML=[[done,'completed','text-sky-300'],[u.earnings,'ETB earned','text-emerald-300'],[u.rating.toFixed(1)+'★',u.ratingCount+' ratings','text-amber-300']]
-   .map(x=>'<div class="stat p-2"><div class="text-lg font-bold '+x[2]+'">'+x[0]+'</div><div class="text-[10px] text-slate-400">'+x[1]+'</div></div>').join('');
- }
- if(isP){
-  const q=curQuote(),free=u.wallet-reserved(u);
-  $('req').disabled=!q||free<q.total;
-  $('saved').innerHTML=S.saved.map((s,i)=>'<span class="inline-flex items-center bg-slate-800 border border-slate-700 rounded-full text-xs"><button data-use="'+i+'" class="px-3 py-2 min-h-[36px]">'+s[0]+' → '+s[1]+'</button><button data-del="'+i+'" class="px-2 text-slate-400" aria-label="Remove saved route">×</button></span>').join('');
-  $('pHint').textContent=!q?'Pickup and dropoff must differ.':free<q.total?'Insufficient balance — top up to request.':'Available '+free+' ETB · this ride '+q.total+' ETB';
- }
- $('fLabel').textContent=filter==='active'?'Active trips':filter==='history'?'Past trips':'All trips';
- let v=S.trips.slice().reverse().filter(t=>u?(isD?t.status==='requested'||t.driverId===u.id:t.passengerId===u.id):t.status==='requested');
- v=v.filter(t=>filter==='all'||(filter==='active')===(ACTIVE.includes(t.status)||(t.status==='completed'&&u&&((u.id===t.passengerId&&t.rated.p==null)||(u.id===t.driverId&&t.rated.d==null)))));
- if(term){const s=term.toLowerCase();v=v.filter(t=>('#'+t.id).includes(s)||t.pickupName.toLowerCase().includes(s)||t.dropoffName.toLowerCase().includes(s));}
- $('list').innerHTML=v.length?v.map(t=>{
-  const mine=u&&(t.passengerId===u.id||t.driverId===u.id),A=[];
-  if(u){
-   if(isD&&avail&&t.status==='requested')A.push(['accept','Accept','bg-emerald-500 text-slate-950']);
-   if(isD&&t.driverId===u.id&&t.status==='matched')A.push(['start','Start','bg-sky-500 text-slate-950']);
-   if(mine&&t.status==='in-progress')A.push(['complete','Complete','bg-indigo-500 text-white']);
-   if(mine&&ACTIVE.includes(t.status))A.push(['cancel','Cancel','bg-rose-600/30 text-rose-200 border border-rose-700/50']);
-  }
-  const prog=t.status==='in-progress'?'<div class="mt-2"><div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Trip progress</span><span data-pct="'+t.id+'">'+t.progress+'%</span></div><div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden"><div data-bar="'+t.id+'" class="h-full bg-sky-400" style="width:'+t.progress+'%"></div></div></div>':'';
-  const k=mine?(u.id===t.passengerId?'p':'d'):null;
-  let rt='';
-  if(t.status==='completed'&&k){
-   rt=t.rated[k]==null?'<div class="flex items-center gap-1 mt-2 flex-wrap"><span class="text-xs text-slate-400 mr-1">Rate:</span>'+[1,2,3,4,5].map(s=>'<button data-rate="'+s+'" data-t="'+t.id+'" class="w-9 h-9 grid place-items-center rounded-md bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-sm" aria-label="Rate '+s+' stars">★</button>').join('')+'</div>':'<div class="text-xs text-amber-300 mt-2">You rated '+t.rated[k]+'★</div>';
-  }
-  return '<div data-card="'+t.id+'" tabindex="0" aria-current="'+(sel===t.id)+'" class="cursor-pointer bg-slate-800/60 rounded-lg p-3 text-sm fade border '+(sel===t.id?'border-emerald-500':'border-transparent')+'">'+
-   '<div class="flex justify-between items-center gap-2"><span class="font-semibold">Trip #'+t.id+(mine?' <span class="text-[10px] text-emerald-400">• mine</span>':'')+'</span><span class="text-xs px-2 py-0.5 rounded-full '+COL[t.status]+'">'+t.status+'</span></div>'+
-   '<div class="text-slate-300 text-xs mt-1">'+t.pickupName+' → '+t.dropoffName+'</div>'+
-   (t.driverId?'<div class="text-slate-400 text-xs mt-1">Driver '+((user(t.driverId)||{}).name||'#'+t.driverId)+(t.pickupKm!=null?' · '+t.pickupKm+' km away':'')+'</div>':'')+
-   '<div class="text-slate-400 text-xs mt-1">'+t.distanceKm+' km · '+t.etaMinutes+' min · '+(t.surge?'surge ×'+t.surgeX:'normal')+' · <span class="text-emerald-400 font-semibold">'+t.price+' ETB</span>'+(t.split>1?' · '+Math.ceil(t.price/t.split)+' each ('+t.split+' riders)':'')+'</div>'+prog+
-   (A.length?'<div class="flex flex-wrap gap-2 mt-2">'+A.map(a=>'<button data-act="'+a[0]+'" data-t="'+t.id+'" class="rounded-md px-3 py-2 text-xs min-h-[40px] '+a[2]+'">'+a[1]+'</button>').join('')+'</div>':'')+
-   (mine?'<button data-share="'+t.id+'" class="text-[11px] mt-2 text-sky-300 underline underline-offset-2">Copy share link</button>':'')+rt+'</div>';
- }).join(''):'<p class="text-slate-500 text-sm">No trips to show. Sign in and request a ride to get started.</p>';
-}
-function renderAll(){renderSession();renderEstimator();renderBoard();renderMap();renderAdmin();}
-
-// events
-$('asP').onclick=openAuth;
-$('logout').onclick=async()=>{me=null;avail=false;sel=null;isAdmin=false;if(sb)await sb.auth.signOut();renderAll();};
-$('req').onclick=requestRide;
-$('topup').onclick=()=>{const u=cur();if(!u||u.role!=='passenger')return;u.wallet+=100;toast('Wallet topped up: '+u.wallet+' ETB','ok');renderAll();};
-$('swap').onclick=()=>{const a=$('pickup').value;$('pickup').value=$('dropoff').value;$('dropoff').value=a;renderAll();};
-['pickup','dropoff','split'].forEach(i=>$(i).onchange=renderAll);
-$('save').onclick=()=>{const a=$('pickup').value,b=$('dropoff').value;
- if(a===b){toast('Pick two different stops.','error');return;}
- if(S.saved.some(s=>s[0]===a&&s[1]===b)){toast('Route already saved.');return;}
- S.saved.push([a,b]);toast('Route saved','ok');renderAll();};
-$('saved').onclick=e=>{const u=e.target.closest('[data-use]'),d=e.target.closest('[data-del]');
- if(u){const s=S.saved[+u.dataset.use];$('pickup').value=s[0];$('dropoff').value=s[1];renderAll();}
- else if(d){S.saved.splice(+d.dataset.del,1);renderAll();}};
-$('avail').onclick=()=>{const u=cur();if(!u||u.role!=='driver')return;avail=!avail;toast(avail?'You are now available':'You are now offline','ok');renderAll();};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));renderBoard();});
-$('search').oninput=e=>{term=e.target.value.trim();renderBoard();};
-$('list').onclick=e=>{
- const a=e.target.closest('[data-act]');if(a){act(+a.dataset.t,a.dataset.act);return;}
- const r=e.target.closest('[data-rate]');if(r){rate(+r.dataset.t,+r.dataset.rate);return;}
- const s=e.target.closest('[data-share]');if(s){copy(location.href.split('#')[0]+'#trip-'+s.dataset.share);return;}
- const c=e.target.closest('[data-card]');if(c)select(+c.dataset.card);
-};
-$('list').onkeydown=e=>{const c=e.target.closest('[data-card]');
- if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(+c.dataset.card,true);}};
-function select(id,focus){sel=id;renderBoard();renderMap();
- if(focus){const c=document.querySelector('[data-card="'+id+'"]');if(c)c.focus();}}
-function fromHash(){const m=/^#trip-(\d+)$/.exec(location.hash);if(m)select(+m[1]);}
-window.addEventListener('hashchange',fromHash);
-
-// fare settings
-[['Base','base',0,5],['Per km','perKm',0,1],['Per min','perMin',0,1],['Surge ×','surge',1,0.1]].forEach(([l,k,min,step])=>{
- const w=document.createElement('label');w.className='text-[11px] text-slate-400';w.textContent=l;
- const i=document.createElement('input');i.type='number';i.min=min;i.step=step;i.value=cfg[k];
- i.className='w-full mt-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 min-h-[40px] text-slate-100';
- i.oninput=()=>{const v=parseFloat(i.value);if(!isNaN(v)&&v>=min){cfg[k]=v;renderAll();}};
- i.onchange=()=>{if(isNaN(parseFloat(i.value))||parseFloat(i.value)<min)i.value=cfg[k];else saveCfg();};
- w.appendChild(i);INP[k]=i;$('cfgBox').appendChild(w);
-});
-
-// accounts: Supabase phone login. Only approved people get in; sign-up and documents live on the sign-up page.
-const SUPABASE_URL='https://sfiwgadofrirtijclfcd.supabase.co',SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmaXdnYWRvZnJpcnRpamNsZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzc3NjksImV4cCI6MjExMjkxMzc2OX0.bgFB4MRUEAXd2ieg8iA_HAkhZvSweadi8tQnTEYwmQM'; // same values as the other pages
-const sb=SUPABASE_URL.includes('YOUR-PROJECT')?null:supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const alias=p=>p.replace(/\D/g,'')+'@phone.example.com'; // phone number as username: no SMS code is sent
-let isAdmin=false;
-function openAuth(){$('auth').classList.remove('hidden');$('auMsg').textContent=sb?'':'Add SUPABASE_URL and SUPABASE_ANON_KEY to this page first.';$('auPhone').focus();}
 async function startSession(){
  if(!sb)return;
- const {data}=await sb.auth.getUser(),user=data&&data.user;if(!user)return;
- const {data:p,error}=await sb.from('profiles').select('role,status,full_name,phone,reject_reason').eq('id',user.id).maybeSingle();
- if(error){toast('Could not load your account.','error');return;}
+ const {data}=await sb.auth.getUser();const user=data&&data.user;
+ if(!user){showOut();return;}
+ const {data:p,error}=await sb.from('profiles').select('role,status,full_name,seats,reject_reason').eq('id',user.id).maybeSingle();
+ if(error){notice('Could not load your account: '+error.message);return;}
  const why=!p?'Finish sign-up first: your documents are needed.':p.status==='pending'?'Your documents are awaiting approval.':p.status==='rejected'?'Your documents were not accepted'+(p.reject_reason?': '+p.reject_reason:'.')+' Please resubmit on the sign-up page.':'';
- if(why){await sb.auth.signOut();$('auth').classList.remove('hidden');$('auMsg').textContent=why;return;}
- isAdmin=p.role==='admin';
- const role=p.role==='driver'?'driver':'passenger';
- let u=S.users.find(x=>x.sbId===user.id);
- if(!u){u={id:S.uid++,sbId:user.id,email:p.full_name||p.phone||'account',name:p.full_name||undefined,role,rating:5,ratingCount:0,wallet:0,earnings:0};S.users.push(u);}
- if(me!==u.id)avail=role==='driver';
- me=u.id;$('auth').classList.add('hidden');toast('Signed in as '+(isAdmin?'administrator':role),'ok');
- renderAll();loadFares();
+ if(why){await sb.auth.signOut();$('auth').hidden=false;say('aMsg',why,true);return;}
+ me=user;profile=p;role=p.role;
+ $('who').textContent=p.full_name||phoneOf(user);
+ $('role').textContent=role==='admin'?'administrator':role;
+ $('signIn').hidden=true;$('signOut').hidden=false;$('auth').hidden=true;notice('');
+ $('pPanel').hidden=role!=='passenger';$('dPanel').hidden=role!=='driver';$('admin').hidden=role!=='admin';
+ if(role==='admin')loadFares();
+ refresh();clearInterval(timer);timer=setInterval(refresh,8000);
 }
-$('auGo').onclick=async()=>{
- if(!sb)return openAuth();
- const phone=$('auPhone').value.replace(/[\s-]/g,''),pw=$('auPw').value;
- if(!/^\+\d{10,15}$/.test(phone)||!pw){$('auMsg').textContent='Enter your phone with the country code, and your password.';return;}
- $('auGo').disabled=true;$('auMsg').textContent='';
- const {error}=await sb.auth.signInWithPassword({email:alias(phone),password:pw});
- $('auGo').disabled=false;
- if(error){$('auMsg').textContent=error.message;return;}
- $('auPw').value='';await startSession();
-};
-$('auCancel').onclick=()=>$('auth').classList.add('hidden');
-async function loadFares(){
- if(!sb)return;
- const {data}=await sb.from('app_settings').select('value').eq('key','fare').maybeSingle();
- if(data&&data.value)applyFare(data.value);
-}
-function applyFare(d){['base','perKm','perMin','surge'].forEach(k=>{const v=+d[k];
- if(isFinite(v)&&v>=(k==='surge'?1:0)&&v<=10000){cfg[k]=v;if(INP[k])INP[k].value=v;}});renderAll();}
-async function saveCfg(){
- if(!sb||!isAdmin)return;
- const {error}=await sb.from('app_settings').upsert({key:'fare',value:{base:cfg.base,perKm:cfg.perKm,perMin:cfg.perMin,surge:cfg.surge}});
- toast(error?'Could not save fares.':'Fares saved for everyone',error?'error':'ok');
-}
-function renderAdmin(){
- $('admin').classList.toggle('hidden',!isAdmin);
- if(!isAdmin)return;
- const rev=S.trips.filter(t=>t.status==='completed').reduce((a,t)=>a+t.price,0);
- $('aStats').innerHTML=[[S.trips.length,'trips this session'],[S.trips.filter(t=>ACTIVE.includes(t.status)).length,'active'],[rev+' ETB','revenue'],[S.users.filter(u=>u.sim).length,'fleet drivers']]
-  .map(x=>'<div class="stat p-2"><div class="text-lg font-bold text-amber-300">'+x[0]+'</div><div class="text-[10px] text-slate-400">'+x[1]+'</div></div>').join('');
-}
-$('aCancel').onclick=()=>{if(!isAdmin)return;S.trips.forEach(t=>{if(ACTIVE.includes(t.status))t.status='cancelled';});syncTimer();toast('All active trips cancelled','ok');renderAll();};
-if(sb)sb.auth.getSession().then(({data})=>{if(data.session)startSession();});
-renderAll();
+function showOut(){me=null;profile=null;role='';clearInterval(timer);$('who').textContent='';$('role').textContent='';$('signIn').hidden=false;$('signOut').hidden=true;
+ $('pPanel').hidden=true;$('dPanel').hidden=true;$('admin').hidden=true;}
+function notice(t){$('notice').textContent=t||'';}
 
-// init
-['pickup','dropoff'].forEach(id=>{$(id).innerHTML=STOPS.map(s=>'<option>'+s.name+'</option>').join('');});
-$('pickup').value='Meskel Square';$('dropoff').value='Bole Airport';
-[['Abebe','Bole Airport'],['Tigist','Piassa'],['Dawit','CMC'],['Selam','Sarbet']].forEach(([n,l])=>S.users.push({id:S.uid++,email:n.toLowerCase()+'@fleet.ethioride.app',name:n,loc:l,sim:true,role:'driver',rating:4.8,ratingCount:12,wallet:0,earnings:0}));
-drawStops();renderAll();fromHash();
-})();
-</script></body></html>
+$('signIn').onclick=()=>{$('auth').hidden=false;$('aPhone').focus();};
+$('aCancel').onclick=()=>{$('auth').hidden=true;};
+$('aGo').onclick=async()=>{
+ if(!sb)return;
+ const phone=$('aPhone').value.replace(/[\s-]/g,''),pw=$('aPw').value;
+ if(!/^\+\d{10,15}$/.test(phone)||!pw)return say('aMsg','Enter your phone with the country code, and your password.',true);
+ $('aGo').disabled=true;say('aMsg','');
+ const {error}=await sb.auth.signInWithPassword({email:alias(phone),password:pw});
+ $('aGo').disabled=false;
+ if(error)return say('aMsg',error.message,true);
+ $('aPw').value='';await startSession();
+};
+$('signOut').onclick=async()=>{await sb.auth.signOut();showOut();};
+
+// ---------- passenger ----------
+document.querySelectorAll('input[name=which]').forEach(r=>r.onchange=()=>{setting=r.value;});
+$('qGo').onclick=searchPlaces;
+$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlaces();}};
+async function searchPlaces(){
+ const q=$('q').value.trim();
+ $('results').textContent='';
+ if(q.length<2)return say('pMsg','Type at least 2 letters.',true);
+ say('pMsg','Searching…');
+ const {data,error}=await sb.functions.invoke('rides-api',{body:{action:'search',q}});
+ if(error)return say('pMsg',await fnErr(error),true);
+ if(!data.results.length)return say('pMsg','No places found. Try another name.',true);
+ say('pMsg','');
+ data.results.forEach(p=>{
+  const short=p.name.split(',').slice(0,2).join(',').trim();
+  const b=el('button','w-full text-left text-sm py-2 px-2 rounded hover:bg-slate-800',short);
+  b.title=p.name;
+  b.onclick=()=>choose(p,short);
+  $('results').appendChild(b);
+ });
+}
+function choose(p,short){
+ const pt={lat:p.lat,lng:p.lng};
+ if(setting==='from'){from=pt;fromName=short;$('fromName').textContent=short;setting='to';document.querySelector('input[value=to]').checked=true;}
+ else{to=pt;toName=short;$('toName').textContent=short;}
+ $('results').textContent='';$('q').value='';
+ quoteData=null;$('quote').textContent='';
+ if(from&&to)getQuote();
+ $('reqGo').disabled=true;
+}
+async function getQuote(){
+ $('quote').textContent='Working out the road route…';
+ const {data,error}=await sb.functions.invoke('rides-api',{body:{action:'quote',from,to}});
+ if(error)return say('pMsg',await fnErr(error),true);
+ quoteData=data;
+ $('quote').textContent=`${data.km} km · about ${data.min} min · ${data.fare} ETB (${data.source==='road'?'by road':'straight-line estimate'}). The fare is shared with others on board and may change as riders join.`;
+ $('reqGo').disabled=false;say('pMsg','');
+}
+$('reqGo').onclick=async()=>{
+ if(!from||!to)return;
+ $('reqGo').disabled=true;say('pMsg','Requesting…');
+ const {data,error}=await sb.functions.invoke('rides-api',{body:{action:'request',from,to,pickup:fromName,dropoff:toName}});
+ if(error){say('pMsg',await fnErr(error),true);$('reqGo').disabled=false;return;}
+ say('pMsg','Ride requested. A driver will accept it soon.');
+ from=to=null;fromName=toName='';$('fromName').textContent='not set';$('toName').textContent='not set';$('quote').textContent='';
+ refresh();
+};
+async function cancelRide(id){
+ const {error}=await sb.from('rides').update({status:'cancelled'}).eq('id',id);
+ if(error)say('pMsg',error.message,true);
+ refresh();
+}
+
+// ---------- driver ----------
+async function acceptRide(id){
+ say('dMsg','');
+ const {data,error}=await sb.from('rides').update({status:'accepted',driver_id:me.id}).eq('id',id).eq('status','requested').select();
+ if(error)return say('dMsg',error.message.includes('No free seats')?'Your car is full. Finish a trip to free a seat.':error.message,true);
+ if(!data||!data.length)say('dMsg','Another driver already took that ride.',true);
+ refresh();
+}
+async function completeRide(id){const {error}=await sb.from('rides').update({status:'completed'}).eq('id',id);if(error)say('dMsg',error.message,true);refresh();}
+async function markPaid(id){const {error}=await sb.from('rides').update({payment_status:'paid'}).eq('id',id);if(error)say('dMsg',error.message,true);refresh();}
+
+// ---------- shared ----------
+function rideCard(r,buttons){
+ const c=el('div','card space-y-1 text-sm');
+ const top=el('div','flex justify-between gap-2');
+ top.append(el('span','font-semibold break-words',`${r.pickup} → ${r.dropoff}`),el('span','font-semibold '+(STATUS_COLOR[r.status]||''),r.status));
+ c.appendChild(top);
+ c.appendChild(el('div','text-slate-400',`${r.distance_km} km · ${r.fare} ETB`+(r.status==='requested'?' (final fare set when a driver accepts)':r.status==='accepted'?' (shared car: fare changes as riders join or leave)':'')));
+ if(r.status==='completed')c.appendChild(el('div',r.payment_status==='paid'?'text-emerald-300':'text-amber-300',r.payment_status==='paid'?'Paid in cash':`Pay ${r.fare} ETB in cash to your driver`));
+ buttons.forEach(b=>c.appendChild(b));
+ return c;
+}
+function btn(label,cls,fn){const b=el('button',cls+' w-full mt-1',label);b.onclick=fn;return b;}
+
+async function refresh(){
+ if(!me||!sb)return;
+ if(role==='passenger'){
+  const {data}=await sb.from('rides').select('*').order('created_at',{ascending:false}).limit(20);
+  const box=$('myRides');box.textContent='';
+  if(!data||!data.length)box.appendChild(el('p','text-sm text-slate-400','No rides yet.'));
+  (data||[]).forEach(r=>{
+   const b=[];
+   if(r.status==='requested'||r.status==='accepted')b.push(btn('Cancel ride','btn3',()=>cancelRide(r.id)));
+   box.appendChild(rideCard(r,b));
+  });
+ }
+ if(role==='driver'){
+  const {data:seatRow}=await sb.from('profiles').select('seats').eq('id',me.id).maybeSingle();
+  const {data:mine}=await sb.from('rides').select('*').eq('driver_id',me.id).in('status',['accepted','completed']).order('created_at',{ascending:false}).limit(30);
+  const accepted=(mine||[]).filter(r=>r.status==='accepted');
+  const seats=seatRow&&seatRow.seats||0;
+  $('seatInfo').textContent=`Free seats: ${Math.max(0,seats-accepted.length)} of ${seats}`;
+  const owing=(mine||[]).filter(r=>r.status==='completed'&&r.payment_status==='unpaid');
+  const ob=$('owing');ob.textContent='';
+  owing.forEach(r=>ob.appendChild(rideCard(r,[btn(`Cash collected: ${r.fare} ETB`,'btn',()=>markPaid(r.id))])));
+  const tb=$('myTrips');tb.textContent='';
+  if(!accepted.length)tb.appendChild(el('p','text-sm text-slate-400','No active passengers. Accept a request below.'));
+  accepted.forEach(r=>tb.appendChild(rideCard(r,[btn('Mark completed','btn',()=>completeRide(r.id))])));
+  const {data:open}=await sb.from('rides').select('*').eq('status','requested').order('created_at').limit(50);
+  let matchIds={};
+  if(accepted.length){
+   const m=await sb.functions.invoke('route-matches',{body:{}});
+   if(!m.error)(m.data&&m.data.matches||[]).forEach(x=>{matchIds[x.ride_id]=x.detour_km;});
+   $('matchHint').textContent='Passengers on your route are listed first (within 3 km of the road).';
+  }else $('matchHint').textContent='Accept a passenger first to see who is on your route.';
+  const ordered=[...(open||[]).filter(r=>r.id in matchIds),...(open||[]).filter(r=>!(r.id in matchIds))];
+  const ob2=$('open');ob2.textContent='';
+  if(!ordered.length)ob2.appendChild(el('p','text-sm text-slate-400','No open requests right now.'));
+  ordered.forEach(r=>{
+   const c=rideCard(r,[btn('Accept ride','btn',()=>acceptRide(r.id))]);
+   if(r.id in matchIds)c.insertBefore(el('div','text-emerald-300 text-xs font-semibold',`On your route · ${matchIds[r.id].toFixed(1)} km off the line`),c.lastChild);
+   ob2.appendChild(c);
+  });
+ }
+}
+
+// ---------- admin ----------
+async function loadFares(){
+ const {data}=await sb.from('app_settings').select('value').eq('key','fare').maybeSingle();
+ const v=data&&data.value||{};
+ $('fBase').value=v.base??'';$('fKm').value=v.perKm??'';$('fMin').value=v.perMin??'';$('fSurge').value=v.surge??'';
+}
+$('fSave').onclick=async()=>{
+ const v={base:+$('fBase').value,perKm:+$('fKm').value,perMin:+$('fMin').value,surge:+$('fSurge').value};
+ if(Object.values(v).some(x=>!(x>=0)))return say('fMsg','Enter numbers only.',true);
+ const {error}=await sb.from('app_settings').upsert({key:'fare',value:v});
+ say('fMsg',error?error.message:'Saved for everyone',!!error);
+};
+
+// ---------- start ----------
+if(sb){sb.auth.getSession().then(({data})=>{if(data.session)startSession();else showOut();});}
+else showOut();
+</script>
+</body></html>
