@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EthioRide — Help</title>
+<meta name="claude:search" content="EthioRide help centre: how to sign up as a passenger or driver, how booking, shared fares, cash payment, safety reports and account deletion work.">
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<style>
+:root{color-scheme:dark}
+body{background:#0a1d3d;color:#eef3fb;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6}
+h1,h2{font-family:'Fraunces',Georgia,serif}
+.card{background:#10284f;border:1px solid #26457a;border-radius:14px;padding:16px}
+details>summary{cursor:pointer;list-style:none;font-weight:700}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'+';float:right;color:#34d399}
+details[open]>summary::after{content:'−'}
+a{color:#34d399;text-decoration:underline}
+:focus-visible{outline:2px solid #f5b841;outline-offset:3px}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>/* ---- navy theme + side navigation ---- */
+.ethio-nav{position:fixed;left:0;top:0;bottom:0;width:220px;background:#0a1d3d;border-right:1px solid #26457a;padding:22px 14px;display:flex;flex-direction:column;gap:4px;z-index:60;transform:translateX(-105%);transition:transform 260ms cubic-bezier(0.23,1,0.32,1)}
+.ethio-nav.open{transform:none;box-shadow:12px 0 40px -10px rgba(0,0,0,.6)}
+.ethio-nav .brand{display:flex;align-items:center;gap:10px;font-family:'Fraunces',Georgia,serif;font-weight:800;font-size:1.15rem;color:#eef3fb;padding:4px 10px 18px}
+.ethio-nav .brand small{display:block;font-family:'Manrope',system-ui,sans-serif;font-weight:500;font-size:.72rem;color:#8c9bb5}
+.ethio-nav a{display:block;padding:10px 12px;border-radius:10px;color:#c7d4ea;text-decoration:none;font-weight:600;font-size:.95rem}
+.ethio-nav a:hover{background:#163462;color:#fff}
+.ethio-nav a[aria-current=page]{background:#163462;color:#34d399;box-shadow:inset 3px 0 0 #34d399}
+.ethio-navbtn{position:fixed;top:10px;left:10px;z-index:70;width:42px;height:42px;border-radius:12px;background:#10284f;border:1px solid #26457a;color:#eef3fb;font-size:20px;display:grid;place-items:center}
+body{padding-top:62px}
+@media (min-width:1024px){.ethio-nav{transform:none}.ethio-navbtn{display:none}body{padding-left:236px;padding-top:0}}
+.bg-slate-900{background-color:#10284f!important}
+.bg-slate-800{background-color:#163462!important}
+.border-slate-800{border-color:#26457a!important}
+</style>
+<style id="ethio-glass">
+/* Glass 2.0: navy depth, cream frosted panels, light-catching edges */
+:root{--ink:#0a1d3d;--cream:#f6ead0;--sand:#e8d3a6;--navy:#0a1d3d;--mint:#f6ead0;--gold:#e8c27a;--text:#fbf5e8;--dim:#b9c3da;--line:rgba(246,234,208,.18);--surface:rgba(246,234,208,.075);--raise:rgba(246,234,208,.12);--r:20px}
+html{background:#0a1d3d}
+body{color:var(--text);background:radial-gradient(640px 520px at 12% 6%,rgba(246,234,208,.22),transparent 62%),radial-gradient(720px 600px at 96% 18%,rgba(83,128,214,.38),transparent 64%),radial-gradient(760px 640px at 50% 108%,rgba(232,194,122,.20),transparent 62%),linear-gradient(160deg,#0a1d3d 0%,#0d2650 55%,#081833 100%)!important;background-attachment:fixed!important}
+.card,.bg-slate-900{background:linear-gradient(145deg,rgba(246,234,208,.13),rgba(246,234,208,.045))!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--line)!important;border-top-color:rgba(255,250,238,.34)!important;border-radius:var(--r)!important;box-shadow:inset 0 1px 0 rgba(255,250,238,.10),0 22px 50px -26px rgba(2,8,23,.85)!important}
+.card:hover{border-color:rgba(246,234,208,.32)!important}
+.bg-slate-800{background:rgba(246,234,208,.10)!important}
+.border-slate-700,.border-slate-800{border-color:var(--line)!important}
+.fld{background:rgba(7,22,48,.55)!important;border:1px solid var(--line)!important;border-radius:12px!important;color:var(--text)!important}
+.fld::placeholder{color:#8f9cba}
+.fld:focus{border-color:var(--cream)!important;box-shadow:0 0 0 3px rgba(246,234,208,.22)!important}
+select option{background:#0d2650;color:#fbf5e8}
+.btn{background:linear-gradient(180deg,#fff6e0,#e8d3a6)!important;color:var(--navy)!important;box-shadow:inset 0 1px 0 #fff,0 12px 28px -14px rgba(246,234,208,.75)!important}
+.btn2{background:rgba(246,234,208,.09)!important;border:1px solid var(--line)!important;color:var(--text)!important}
+.btn2:hover:not(:disabled){background:rgba(246,234,208,.16)!important;border-color:rgba(246,234,208,.4)!important}
+.text-emerald-300,.text-emerald-400,.text-sky-300{color:var(--cream)!important}
+.text-slate-300{color:#dde3f0!important}
+.text-slate-400,.text-slate-500{color:var(--dim)!important}
+.bg-emerald-400,.bg-emerald-500{background-color:var(--sand)!important}
+a:not(.ethio-nav a){color:var(--cream)}
+header{background:rgba(10,29,61,.55)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--line)!important}
+.ethio-nav{background:rgba(10,29,61,.66)!important;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);border-right:1px solid var(--line)!important}
+.ethio-nav a:hover{background:rgba(246,234,208,.10)!important}
+.ethio-nav a[aria-current=page]{background:rgba(246,234,208,.16)!important;color:var(--cream)!important;box-shadow:inset 3px 0 0 var(--cream)!important}
+.ethio-navbtn{background:rgba(246,234,208,.12)!important;border-color:var(--line)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.taxi-logo{background:rgba(246,234,208,.12)!important;border-color:rgba(246,234,208,.35)!important}
+/* solid panels where blur is unsupported or the person asks for less transparency */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.bg-slate-900,.ethio-nav,header{background:#14305c!important}}
+@media (prefers-reduced-transparency:reduce){.card,.bg-slate-900,.ethio-nav,header{background:#14305c!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+</style>
+</head>
+
+<body class="min-h-screen">
+<button id="navToggle" class="ethio-navbtn" aria-controls="sideNav" aria-expanded="false" aria-label="Open menu">☰</button>
+<nav id="sideNav" class="ethio-nav" aria-label="Main">
+ <div class="brand"><span>EthioRide<small>Addis Ababa rides</small></span></div>
+ <a href="index.html">Trip Board</a>
+ <a href="signup.html">Sign up or sign in</a>
+ <a href="admin.html">Admin</a>
+ <a href="help.html">Help centre</a>
+</nav>
+<script>
+(function(){
+ var nav=document.getElementById('sideNav'),btn=document.getElementById('navToggle');
+ var here=(location.pathname.split('/').pop()||'index.html');
+ nav.querySelectorAll('a').forEach(function(a){if(a.getAttribute('href')===here)a.setAttribute('aria-current','page');});
+ btn.onclick=function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));btn.setAttribute('aria-label',o?'Close menu':'Open menu');};
+ nav.querySelectorAll('a').forEach(function(a){a.onclick=function(){nav.classList.remove('open');btn.setAttribute('aria-expanded','false');};});
+})();
+</script>
+
+<div class="max-w-3xl mx-auto p-4 space-y-5">
+ <header class="flex items-center justify-between gap-3 pt-2">
+  <h1 class="text-2xl font-extrabold">Help centre</h1>
+  <a href="index.html" class="text-sm">Back to the Trip Board</a>
+ </header>
+
+ <section class="card space-y-2">
+  <h2 class="text-lg font-bold">Need urgent help?</h2>
+  <p class="text-sm text-slate-300">During a trip, use <strong>Emergency alert</strong> on the trip card. If someone is in danger now, call the police on <strong>991</strong> or an ambulance on <strong>907</strong>. Check these numbers with official sources before you rely on them.</p>
+ </section>
+
+ <section class="space-y-2">
+  <h2 class="text-lg font-bold">Getting started</h2>
+  <details class="card"><summary>How do I sign up as a passenger?</summary>
+   <p class="mt-2 text-sm text-slate-300">Create an account with your phone number and a password. Add your full name and a photo of your Ethiopian national ID (Fayda) card. An administrator approves your account, and then you can sign in and request rides.</p></details>
+  <details class="card"><summary>How do I sign up as a driver?</summary>
+   <p class="mt-2 text-sm text-slate-300">Create an account, then add your name, your driving license number, your car's plate, make and model, and the number of free passenger seats. Add a photo of your Ethiopian driving license. Once approved, sign in and go online to receive requests.</p></details>
+  <details class="card"><summary>I forgot my password. What do I do?</summary>
+   <p class="mt-2 text-sm text-slate-300">On the sign-up page, tap <em>Forgot password?</em> and send a request. An administrator confirms who you are and gives you a temporary password. Sign in with it, then change your password.</p></details>
+  <details class="card"><summary>Why was my account not approved?</summary>
+   <p class="mt-2 text-sm text-slate-300">The sign-up page shows the reason. The most common ones are a blurry or cropped photo, an expired document, or details that don't match the photo. Fix the problem and resubmit.</p></details>
+ </section>
+
+ <section class="space-y-2">
+  <h2 class="text-lg font-bold">Rides and fares</h2>
+  <details class="card"><summary>How is my fare worked out?</summary>
+   <p class="mt-2 text-sm text-slate-300">The fare is based on the road distance and travel time. When a car carries more than one passenger, the fare is shared: the route price multiplied by the car's passenger seats, divided by the passengers on board. A passenger alone pays for the empty seats too. The fare drops as others join.</p></details>
+  <details class="card"><summary>Can the fare change after I accept?</summary>
+   <p class="mt-2 text-sm text-slate-300">Only if your driver proposes a new route and you accept it. Otherwise it changes only when other passengers join or leave the car.</p></details>
+  <details class="card"><summary>How do I pay?</summary>
+   <p class="mt-2 text-sm text-slate-300">Pay the agreed fare in cash to your driver. The driver marks the ride as paid in the app. Online payments are not available yet.</p></details>
+  <details class="card"><summary>Can I schedule a ride?</summary>
+   <p class="mt-2 text-sm text-slate-300">Yes. Choose a pickup time when you request. Drivers see scheduled requests up to an hour before pickup. You can book up to 7 days ahead, and at least 5 minutes ahead.</p></details>
+  <details class="card"><summary>Can I cancel a ride?</summary>
+   <p class="mt-2 text-sm text-slate-300">Yes, while it is requested or accepted, using <em>Cancel ride</em> on the trip card.</p></details>
+ </section>
+
+ <section class="space-y-2">
+  <h2 class="text-lg font-bold">Safety and privacy</h2>
+  <details class="card"><summary>Who can see my details?</summary>
+   <p class="mt-2 text-sm text-slate-300">Passengers see their driver's first name, car, plate, rating and comments. Drivers see the passenger's first name and trip details. Phone numbers, documents and identification numbers are never shown to other users.</p></details>
+  <details class="card"><summary>How do I report a problem or a lost item?</summary>
+   <p class="mt-2 text-sm text-slate-300">On an accepted trip, use <em>Report a problem or lost item</em> and describe what happened. The EthioRide team reviews every report. For an urgent safety problem, use Emergency alert instead.</p></details>
+  <details class="card"><summary>How do I report an abusive comment?</summary>
+   <p class="mt-2 text-sm text-slate-300">Tap <em>Report</em> beside the comment. The team reviews it and can remove the comment.</p></details>
+  <details class="card"><summary>How do I delete my account?</summary>
+   <p class="mt-2 text-sm text-slate-300">In the app, open your Passenger or Driver screen and tap <em>Delete my account</em>, then confirm. This removes your account, profile and document photo. Rides you took as a passenger are removed too. Deletion can't be undone.</p></details>
+ </section>
+
+ <section class="card space-y-2">
+  <h2 class="text-lg font-bold">Still need help?</h2>
+  <p class="text-sm text-slate-300">Open a support request from the Trip Board or the app. The team replies in the same conversation, and you can follow it there.</p>
+  <p class="text-sm text-slate-300">Contact email and phone: <span class="text-slate-400">[to be added before launch]</span></p>
+  <p class="text-sm text-slate-300">Privacy notice: <span class="text-slate-400">[link to be added once reviewed]</span></p>
+ </section>
+</div>
+</body></html>
